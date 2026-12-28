@@ -1,0 +1,12 @@
+{
+  "FAKE_CALL": "A caller pretends to be a bank, police, courier, company or relative, and gets the victim to pay or share a code",
+  "FAKE_LINK": "A link in an SMS, WhatsApp message or email steals money or details",
+  "UPI_TRICK": "A buyer or seller tricks the victim with a QR code or a UPI payment request",
+  "CARD_MISUSE": "The victim's card was used or copied, with no call or link involved",
+  "INVESTMENT": "Money put into fake trading, crypto or an investment scheme",
+  "LOAN_APP": "A loan app or fake lender takes fees, or threatens the borrower",
+  "JOB_TASK": "A fake job or paid online task asks for money",
+  "ACCOUNT_HACK": "Someone took over the victim's email or social media account",
+  "FAKE_PROFILE": "Someone made a false profile using the victim's name or photos",
+  "OTHER": "None of the above, or too little detail to tell"
+}

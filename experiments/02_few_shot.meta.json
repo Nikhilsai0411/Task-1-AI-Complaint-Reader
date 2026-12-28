@@ -1,0 +1,12 @@
+{
+  "name": "02_few_shot",
+  "mode": "few_shot",
+  "validated": false,
+  "temperature": null,
+  "seed": 42,
+  "count": 30,
+  "model_errors": 0,
+  "total_seconds": 642.76,
+  "avg_seconds": 21.43,
+  "score_output": "Complaints            30   (missing from predictions: 0)\nfraud_type            83%\nmoney_lost            90%\namount_lost           57%\nincident_date         100%\nsuspect_phones        80%\nsuspect_accounts      87%\nAll fields right      23%\nSent for review       0%\nWrong, not reviewed   23   C001 C003 C006 C007 C008 C010 C012 C013 C014 C015 C016 C018 C019 C020 C021 C022 C024 C025 C026 C027 C028 C029 C030\nInvented values       3   C003: +919999960002; C015: 1800-000-0000; C027: 99999-60014"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "00_baseline",
+  "mode": "baseline",
+  "validated": false,
+  "temperature": null,
+  "seed": 42,
+  "count": 30,
+  "model_errors": 0,
+  "total_seconds": 380.26,
+  "avg_seconds": 12.68,
+  "score_output": "Complaints            30   (missing from predictions: 0)\nfraud_type            80%\nmoney_lost            83%\namount_lost           50%\nincident_date         90%\nsuspect_phones        80%\nsuspect_accounts      63%\nAll fields right      20%\nSent for review       0%\nWrong, not reviewed   24   C001 C002 C004 C005 C006 C007 C008 C011 C012 C013 C014 C015 C016 C017 C018 C019 C020 C021 C022 C024 C026 C027 C028 C029\nInvented values       4   C015: 1234567890; C019: 10999960010; C027: 99999-60014; C028: 1234567890"
+}

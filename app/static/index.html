@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Complaint Reader — Cybercrime Assistant</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1b2430;
+      --muted: #5a6678;
+      --border: #d7dee8;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --danger-bg: #fef2f2;
+      --danger-border: #ef4444;
+      --danger-text: #991b1b;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --warn-text: #92400e;
+      --ok-bg: #ecfdf5;
+      --ok-border: #10b981;
+      --ok-text: #065f46;
+      --hl-fraud: #dbeafe;
+      --hl-money: #dcfce7;
+      --hl-amount: #fef9c3;
+      --hl-date: #f3e8ff;
+      --hl-phone: #ffe4e6;
+      --hl-account: #ffedd5;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+    header .subtitle {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+    .status-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #334155;
+      color: #e2e8f0;
+    }
+    .status-pill.ready { background: #065f46; color: #d1fae5; }
+    .status-pill.down { background: #991b1b; color: #fee2e2; }
+
+    main {
+      max-width: 1180px;
+      margin: 24px auto;
+      padding: 0 20px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+    }
+
+    .banner {
+      padding: 12px 16px;
+      border-radius: 8px;
+      border-left: 4px solid;
+      margin-bottom: 14px;
+      font-size: 0.92rem;
+    }
+    .banner.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+    .banner.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+    .banner.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    textarea, input[type="text"], input[type="date"], input[type="number"], select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.94rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea:focus, input:focus, select:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--accent);
+    }
+    textarea { min-height: 115px; resize: vertical; }
+
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: flex-end;
+      margin-top: 12px;
+    }
+    .input-row .date-box { width: 200px; }
+
+    button {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-confirm { background: #059669; color: #fff; }
+    .btn-confirm:hover:not(:disabled) { background: #047857; }
+    .btn-cancel { background: #e2e8f0; color: #1e293b; }
+    .btn-cancel:hover:not(:disabled) { background: #cbd5e1; }
+
+    .loading-box {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 0.92rem;
+    }
+    .loading-box.visible { display: flex; }
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 3px solid #bfdbfe;
+      border-top-color: #1d4ed8;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .review-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 860px) {
+      .review-grid { grid-template-columns: 1fr; }
+    }
+
+    .complaint-highlight-box {
+      padding: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      white-space: pre-wrap;
+      font-size: 0.96rem;
+      line-height: 1.75;
+    }
+    mark.ev {
+      padding: 1px 4px;
+      border-radius: 4px;
+      color: #0f172a;
+      font-weight: 500;
+    }
+    .ev-fraud_type { background: var(--hl-fraud); }
+    .ev-money_lost { background: var(--hl-money); }
+    .ev-amount_lost { background: var(--hl-amount); }
+    .ev-incident_date { background: var(--hl-date); }
+    .ev-suspect_phones { background: var(--hl-phone); }
+    .ev-suspect_accounts { background: var(--hl-account); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+    }
+    .legend span {
+      padding: 2px 8px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    .evidence-list {
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .evidence-list div { margin-bottom: 4px; }
+    .evidence-list strong { color: var(--text); }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 560px) {
+      .field-grid { grid-template-columns: 1fr; }
+    }
+    .field-full { grid-column: 1 / -1; }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 0.9rem;
+    }
+    .checkbox-row input { width: auto; }
+    .hint {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .review-card-alert {
+      border: 2px solid var(--warn-border);
+    }
+
+    .hidden { display: none !important; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+    .chip {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin: 1px 2px 1px 0;
+    }
+    .chip-changed { background: #fef3c7; color: #92400e; }
+    .chip-same { background: #e2e8f0; color: #475569; }
+    .chip-review { background: #fee2e2; color: #991b1b; }
+    .diff-detail {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .empty-state {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AI Complaint Reader</h1>
+      <div class="subtitle">Offline assistant for cybercrime officers &middot; Local model: <code>qwen2.5:3b</code> &middot; Nothing is saved until you press Confirm</div>
+    </div>
+    <div id="ollamaStatus" class="status-pill">Checking Ollama...</div>
+  </header>
+
+  <main>
+    <div id="globalBanner" class="banner danger hidden"></div>
+    <div id="toastBanner" class="banner ok hidden"></div>
+
+    <!-- Step 1: Complaint Input -->
+    <section class="card">
+      <h2>1. Paste Fraud Complaint</h2>
+      <div>
+        <label for="complaintText">Complaint text</label>
+        <textarea id="complaintText" placeholder="Paste the written complaint here..."></textarea>
+      </div>
+      <div class="input-row">
+        <div class="date-box">
+          <label for="reportedOn">Reported date</label>
+          <input id="reportedOn" type="date" />
+        </div>
+        <button id="readBtn" class="btn-primary" type="button">Read Complaint</button>
+      </div>
+      <div id="loadingBox" class="loading-box" role="status" aria-live="polite">
+        <div class="spinner"></div>
+        <span>Reading complaint with local <code>qwen2.5:3b</code> model... This can take 5&ndash;30 seconds on a laptop CPU.</span>
+      </div>
+    </section>
+
+    <!-- Step 2: Review & Edit (only visible after Read) -->
+    <section id="reviewSection" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h2 style="margin:0;">2. Review &amp; Confirm Suggested Fields</h2>
+        <span id="metaTiming" style="font-size:0.82rem; color:var(--muted);"></span>
+      </div>
+
+      <div id="ollamaNotice" class="banner danger hidden"></div>
+      <div id="reviewAlert" class="banner warn hidden"></div>
+      <div id="cleanAlert" class="banner ok hidden">All automated checks passed. Please verify the highlighted evidence before pressing Confirm.</div>
+
+      <div class="review-grid">
+        <!-- Left: Highlighted Original Complaint -->
+        <div>
+          <label>Original complaint with supporting evidence</label>
+          <div id="highlightedComplaint" class="complaint-highlight-box"></div>
+          <div class="legend">
+            <span class="ev-fraud_type">fraud_type</span>
+            <span class="ev-money_lost">money_lost</span>
+            <span class="ev-amount_lost">amount_lost</span>
+            <span class="ev-incident_date">incident_date</span>
+            <span class="ev-suspect_phones">suspect_phones</span>
+            <span class="ev-suspect_accounts">suspect_accounts</span>
+          </div>
+          <div id="evidenceDetails" class="evidence-list"></div>
+          <div id="rejectedDetails" class="evidence-list"></div>
+        </div>
+
+        <!-- Right: Editable Officer Form -->
+        <div>
+          <div class="field-grid">
+            <div class="field-full">
+              <label for="editFraudType">Fraud type</label>
+              <select id="editFraudType"></select>
+            </div>
+
+            <div>
+              <label for="editMoneyLost">Money lost?</label>
+              <select id="editMoneyLost">
+                <option value="true">Yes (money left account)</option>
+                <option value="false">No (no money left)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="editAmountLost">Amount lost (Rs, whole number)</label>
+              <input id="editAmountLost" type="number" min="0" step="1" placeholder="Leave blank if unknown" />
+              <div class="hint">0 if no money lost; blank if lost but amount unknown.</div>
+            </div>
+
+            <div class="field-full">
+              <label for="editIncidentDate">Incident date (YYYY-MM-DD)</label>
+              <div style="display:flex; gap:8px;">
+                <input id="editIncidentDate" type="date" />
+                <button id="clearDateBtn" type="button" class="btn-cancel" style="white-space:nowrap;">Set Unknown</button>
+              </div>
+              <div class="hint">First day money left, or day incident happened/noticed. Leave blank if exact day cannot be known.</div>
+            </div>
+
+            <div class="field-full">
+              <label for="editPhones">Suspect phone numbers</label>
+              <input id="editPhones" type="text" placeholder="e.g. 9999960001, 9999960002" />
+              <div class="hint">Comma-separated 10-digit numbers. Leave out victim, family, and bank helpline numbers.</div>
+            </div>
+
+            <div class="field-full">
+              <label for="editAccounts">Suspect bank accounts / UPI IDs</label>
+              <input id="editAccounts" type="text" placeholder="e.g. scammer@examplebank, 100200300401" />
+              <div class="hint">Comma-separated. Leave out victim's own accounts and anyone paid by mistake.</div>
+            </div>
+
+            <div class="field-full">
+              <div class="checkbox-row">
+                <input id="editNeedsReview" type="checkbox" />
+                <label for="editNeedsReview" style="margin:0; font-weight:500;">Flag as <code>needs_review</code></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button id="confirmBtn" class="btn-confirm" type="button">Confirm &amp; Save</button>
+            <button id="cancelBtn" class="btn-cancel" type="button">Cancel (Do Not Save)</button>
+            <span class="hint">AI suggestions are not saved unless you click Confirm &amp; Save.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 3: Confirmed Complaints List -->
+    <section class="card">
+      <h2>3. Confirmed Complaints</h2>
+      <div id="confirmedContainer" class="empty-state">No confirmed complaints saved yet.</div>
+    </section>
+  </main>
+
+  <script>
+    const FIELD_LABELS = {
+      fraud_type: "fraud_type",
+      money_lost: "money_lost",
+      amount_lost: "amount_lost",
+      incident_date: "incident_date",
+      suspect_phones: "suspect_phones",
+      suspect_accounts: "suspect_accounts",
+      needs_review: "needs_review",
+    };
+
+    let currentDraft = null;
+
+    const el = (id) => document.getElementById(id);
+
+    // Default reported date to today's local date in the browser input for convenience.
+    // Note: backend extraction always uses the submitted reported_on value, never server clock.
+    (function setDefaultDate() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      el("reportedOn").value = `${y}-${m}-${d}`;
+    })();
+
+    async function loadHealth() {
+      const pill = el("ollamaStatus");
+      const banner = el("globalBanner");
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        if (data.ollama_running && data.model_available) {
+          pill.textContent = `Ollama ready: ${data.model}`;
+          pill.className = "status-pill ready";
+          banner.classList.add("hidden");
+        } else {
+          pill.textContent = data.ollama_running ? "Model missing" : "Ollama offline";
+          pill.className = "status-pill down";
+          banner.textContent = data.message;
+          banner.classList.remove("hidden");
+        }
+      } catch (err) {
+        pill.textContent = "Backend unreachable";
+        pill.className = "status-pill down";
+        banner.textContent = "Could not reach the FastAPI backend to check Ollama status.";
+        banner.classList.remove("hidden");
+      }
+    }
+
+    async function loadFraudTypes() {
+      const select = el("editFraudType");
+      const res = await fetch("/api/fraud-types");
+      const data = await res.json();
+      select.innerHTML = "";
+      Object.entries(data.fraud_types).forEach(([code, desc]) => {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = `${code} — ${desc}`;
+        select.appendChild(opt);
+      });
+    }
+
+    function showToast(message) {
+      const toast = el("toastBanner");
+      toast.textContent = message;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 4500);
+    }
+
+    // Safely highlight verified evidence substrings using DOM nodes (prevents XSS!)
+    function renderHighlightedText(container, text, evidence) {
+      container.innerHTML = "";
+      const spans = [];
+      Object.entries(evidence || {}).forEach(([field, quote]) => {
+        if (!quote || typeof quote !== "string") return;
+        const idx = text.indexOf(quote);
+        if (idx !== -1) {
+          spans.push({ start: idx, end: idx + quote.length, field });
+        }
+      });
+
+      // Sort by start offset, then prefer longer spans
+      spans.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+
+      // Keep non-overlapping spans for clean markup
+      const chosen = [];
+      let cursor = 0;
+      for (const s of spans) {
+        if (s.start >= cursor) {
+          chosen.push(s);
+          cursor = s.end;
+        }
+      }
+
+      let pos = 0;
+      for (const s of chosen) {
+        if (s.start > pos) {
+          container.appendChild(document.createTextNode(text.slice(pos, s.start)));
+        }
+        const mark = document.createElement("mark");
+        mark.className = `ev ev-${s.field}`;
+        mark.title = `Evidence for ${s.field}`;
+        mark.textContent = text.slice(s.start, s.end);
+        container.appendChild(mark);
+        pos = s.end;
+      }
+      if (pos < text.length) {
+        container.appendChild(document.createTextNode(text.slice(pos)));
+      }
+    }
+
+    function renderEvidenceList(evidence, rejectedValues) {
+      const evBox = el("evidenceDetails");
+      evBox.innerHTML = "";
+      const entries = Object.entries(evidence || {}).filter(([, q]) => q);
+      if (entries.length > 0) {
+        const heading = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = "Verified quotes copied from complaint:";
+        heading.appendChild(strong);
+        evBox.appendChild(heading);
+
+        entries.forEach(([field, quote]) => {
+          const row = document.createElement("div");
+          const label = document.createElement("strong");
+          label.textContent = `${field}: `;
+          row.appendChild(label);
+          row.appendChild(document.createTextNode(`"${quote}"`));
+          evBox.appendChild(row);
+        });
+      }
+
+      const rejBox = el("rejectedDetails");
+      rejBox.innerHTML = "";
+      if (rejectedValues && rejectedValues.length > 0) {
+        const warn = document.createElement("div");
+        warn.style.color = "#991b1b";
+        const strong = document.createElement("strong");
+        strong.textContent = "Removed by Python checks: ";
+        warn.appendChild(strong);
+        warn.appendChild(document.createTextNode(rejectedValues.join(", ")));
+        rejBox.appendChild(warn);
+      }
+    }
+
+    function fillReviewForm(data) {
+      currentDraft = {
+        complaint_text: data.complaint_text,
+        reported_on: data.reported_on,
+        ai_suggestion: data.result,
+      };
+
+      const section = el("reviewSection");
+      section.classList.remove("hidden");
+
+      const r = data.result;
+      el("metaTiming").textContent = `Model: ${data.model} • Time: ${data.duration_seconds}s`;
+
+      // Ollama offline/timeout/error notice
+      const notice = el("ollamaNotice");
+      if (data.ollama_notice) {
+        notice.textContent = data.ollama_notice;
+        notice.classList.remove("hidden");
+      } else {
+        notice.classList.add("hidden");
+      }
+
+      // needs_review warning banner
+      const alert = el("reviewAlert");
+      const clean = el("cleanAlert");
+      if (r.needs_review) {
+        section.classList.add("review-card-alert");
+        clean.classList.add("hidden");
+        alert.innerHTML = "";
+        const title = document.createElement("strong");
+        title.textContent = "Needs Officer Review: ";
+        alert.appendChild(title);
+        const reasons = (data.review_reasons && data.review_reasons.length > 0)
+          ? data.review_reasons
+          : ["Please verify the extracted fields carefully."];
+        const ul = document.createElement("ul");
+        ul.style.margin = "6px 0 0 18px";
+        ul.style.padding = "0";
+        reasons.forEach((msg) => {
+          const li = document.createElement("li");
+          li.textContent = msg;
+          ul.appendChild(li);
+        });
+        alert.appendChild(ul);
+        alert.classList.remove("hidden");
+      } else {
+        section.classList.remove("review-card-alert");
+        alert.classList.add("hidden");
+        clean.classList.remove("hidden");
+      }
+
+      renderHighlightedText(el("highlightedComplaint"), data.complaint_text, r.evidence);
+      renderEvidenceList(r.evidence, data.rejected_values);
+
+      el("editFraudType").value = r.fraud_type;
+      el("editMoneyLost").value = r.money_lost ? "true" : "false";
+      el("editAmountLost").value = r.amount_lost === null || r.amount_lost === undefined ? "" : String(r.amount_lost);
+      el("editIncidentDate").value = r.incident_date || "";
+      el("editPhones").value = (r.suspect_phones || []).join(", ");
+      el("editAccounts").value = (r.suspect_accounts || []).join(", ");
+      el("editNeedsReview").checked = Boolean(r.needs_review);
+    }
+
+    function parseListInput(raw) {
+      return raw
+        .split(/[,\n]+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+    }
+
+    function formatValue(val) {
+      if (val === null || val === undefined || val === "") return "null";
+      if (Array.isArray(val)) return val.length ? val.join(", ") : "[]";
+      return String(val);
+    }
+
+    async function loadConfirmed() {
+      const container = el("confirmedContainer");
+      const res = await fetch("/api/confirmed");
+      const data = await res.json();
+      const records = data.records || [];
+
+      if (records.length === 0) {
+        container.className = "empty-state";
+        container.textContent = "No confirmed complaints saved yet.";
+        return;
+      }
+
+      container.className = "";
+      container.innerHTML = "";
+      const table = document.createElement("table");
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+      ["Confirmed", "Reported", "Complaint", "Confirmed Details", "Officer Edits"].forEach((text) => {
+        const th = document.createElement("th");
+        th.textContent = text;
+        headerRow.appendChild(th);
+      });
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      records.forEach((rec) => {
+        const tr = document.createElement("tr");
+        const cv = rec.confirmed_values;
+        const ai = rec.ai_suggestion;
+
+        // Confirmed timestamp
+        const tdTime = document.createElement("td");
+        tdTime.textContent = `#${rec.id}\n${rec.confirmed_at.replace("T", " ").replace("+00:00", " UTC")}`;
+        tdTime.style.whiteSpace = "pre-line";
+        tr.appendChild(tdTime);
+
+        // Reported date
+        const tdRep = document.createElement("td");
+        tdRep.textContent = rec.reported_on;
+        tr.appendChild(tdRep);
+
+        // Complaint snippet
+        const tdText = document.createElement("td");
+        tdText.textContent = rec.complaint_text.length > 140
+          ? rec.complaint_text.slice(0, 140) + "..."
+          : rec.complaint_text;
+        tdText.title = rec.complaint_text;
+        tr.appendChild(tdText);
+
+        // Confirmed details
+        const tdDetails = document.createElement("td");
+        const lines = [
+          `Type: ${cv.fraud_type}`,
+          `Lost: ${cv.money_lost ? "Yes" : "No"} | Amount: ${cv.amount_lost === null ? "unknown" : "Rs " + cv.amount_lost}`,
+          `Date: ${cv.incident_date || "unknown"}`,
+          `Phones: ${(cv.suspect_phones || []).join(", ") || "none"}`,
+          `Accounts: ${(cv.suspect_accounts || []).join(", ") || "none"}`,
+        ];
+        lines.forEach((line) => {
+          const div = document.createElement("div");
+          div.textContent = line;
+          tdDetails.appendChild(div);
+        });
+        if (cv.needs_review) {
+          const badge = document.createElement("span");
+          badge.className = "chip chip-review";
+          badge.textContent = "needs_review";
+          tdDetails.appendChild(badge);
+        }
+        tr.appendChild(tdDetails);
+
+        // Changed fields vs AI suggestion
+        const tdEdits = document.createElement("td");
+        const changed = rec.changed_fields || [];
+        if (changed.length === 0) {
+          const chip = document.createElement("span");
+          chip.className = "chip chip-same";
+          chip.textContent = "No changes";
+          tdEdits.appendChild(chip);
+        } else {
+          changed.forEach((field) => {
+            const chip = document.createElement("span");
+            chip.className = "chip chip-changed";
+            chip.textContent = FIELD_LABELS[field] || field;
+            tdEdits.appendChild(chip);
+          });
+          const diff = document.createElement("div");
+          diff.className = "diff-detail";
+          changed.forEach((field) => {
+            const d = document.createElement("div");
+            d.textContent = `${field}: ${formatValue(ai[field])} -> ${formatValue(cv[field])}`;
+            diff.appendChild(d);
+          });
+          tdEdits.appendChild(diff);
+        }
+        tr.appendChild(tdEdits);
+        tbody.appendChild(tr);
+      });
+
+      table.appendChild(tbody);
+      container.appendChild(table);
+    }
+
+    el("readBtn").addEventListener("click", async () => {
+      const complaintText = el("complaintText").value.trim();
+      const reportedOn = el("reportedOn").value.trim();
+      if (!complaintText) {
+        alert("Please paste a complaint first.");
+        return;
+      }
+      if (!reportedOn) {
+        alert("Please select the reported date.");
+        return;
+      }
+
+      el("readBtn").disabled = true;
+      el("loadingBox").classList.add("visible");
+      el("reviewSection").classList.add("hidden");
+
+      try {
+        const res = await fetch("/api/read", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ complaint_text: complaintText, reported_on: reportedOn }),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          alert(err.detail || "Failed to read complaint.");
+          return;
+        }
+        const data = await res.json();
+        fillReviewForm(data);
+        loadHealth();
+      } catch (err) {
+        alert("Could not reach the backend server. Make sure uvicorn is running.");
+      } finally {
+        el("readBtn").disabled = false;
+        el("loadingBox").classList.remove("visible");
+      }
+    });
+
+    el("clearDateBtn").addEventListener("click", () => {
+      el("editIncidentDate").value = "";
+    });
+
+    el("cancelBtn").addEventListener("click", () => {
+      currentDraft = null;
+      el("reviewSection").classList.add("hidden");
+      showToast("Cancelled. Nothing was saved to the database.");
+    });
+
+    el("confirmBtn").addEventListener("click", async () => {
+      if (!currentDraft) return;
+      const moneyLost = el("editMoneyLost").value === "true";
+      const rawAmount = el("editAmountLost").value.trim();
+      let amountLost = null;
+      if (!moneyLost) {
+        amountLost = 0;
+      } else if (rawAmount !== "") {
+        amountLost = parseInt(rawAmount, 10);
+        if (Number.isNaN(amountLost) || amountLost < 0) {
+          alert("Amount lost must be a non-negative whole number, or blank if unknown.");
+          return;
+        }
+      }
+
+      const confirmedValues = {
+        fraud_type: el("editFraudType").value,
+        money_lost: moneyLost,
+        amount_lost: amountLost,
+        incident_date: el("editIncidentDate").value || null,
+        suspect_phones: parseListInput(el("editPhones").value),
+        suspect_accounts: parseListInput(el("editAccounts").value),
+        needs_review: el("editNeedsReview").checked,
+        evidence: currentDraft.ai_suggestion.evidence || {},
+      };
+
+      const res = await fetch("/api/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          complaint_text: currentDraft.complaint_text,
+          reported_on: currentDraft.reported_on,
+          ai_suggestion: currentDraft.ai_suggestion,
+          confirmed_values: confirmedValues,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.detail || "Could not save confirmed complaint.");
+        return;
+      }
+      const saved = await res.json();
+      const changedCount = (saved.record.changed_fields || []).length;
+      currentDraft = null;
+      el("reviewSection").classList.add("hidden");
+      el("complaintText").value = "";
+      showToast(`Confirmed and saved as record #${saved.record.id} (${changedCount} field(s) changed from AI suggestion).`);
+      await loadConfirmed();
+    });
+
+    loadHealth();
+    loadFraudTypes();
+    loadConfirmed();
+  </script>
+</body>
+</html>

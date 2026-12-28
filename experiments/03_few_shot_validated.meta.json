@@ -1,0 +1,12 @@
+{
+  "name": "03_few_shot_validated",
+  "mode": "few_shot",
+  "validated": true,
+  "temperature": null,
+  "seed": 42,
+  "count": 30,
+  "model_errors": 0,
+  "total_seconds": 352.7,
+  "avg_seconds": 11.76,
+  "score_output": "Complaints            30   (missing from predictions: 0)\nfraud_type            87%\nmoney_lost            87%\namount_lost           80%\nincident_date         100%\nsuspect_phones        93%\nsuspect_accounts      93%\nAll fields right      60%\nSent for review       57%\nWrong, not reviewed   5   C001 C016 C020 C025 C026\nInvented values       0"
+}
